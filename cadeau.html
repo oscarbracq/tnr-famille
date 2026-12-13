@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>Un cadeau pour toi</title>
+<link rel="manifest" href="fam.webmanifest">
+<link rel="icon" href="fam-192.png">
+<link rel="apple-touch-icon" href="fam-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
+<script>/* La proposition d'installation d'Android : gardée pour le bouton « Télécharger l'application ». */
+window.BIP = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.BIP = e; });</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0B1733}
+body{font:500 16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0B1733;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+
+/* ---------- Le paquet fermé : 4 rabats de papier (haut, bas, gauche, droite), comme un vrai paquet ---------- */
+#gift{position:fixed;inset:0;touch-action:none;z-index:2;perspective:1300px;perspective-origin:50% 50%}
+.flap{position:absolute;transform-style:preserve-3d;transition:transform 1.5s cubic-bezier(.55,0,.2,1)}
+.flap>b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flap .f{background:#FFFFFF}
+.flap .f::after{content:"";position:absolute;inset:0;opacity:.7;background:
+  radial-gradient(circle at 20% 30%,#F4DADD 0 2px,transparent 3px) 0 0/46px 46px,
+  radial-gradient(circle at 70% 75%,#ECE8F4 0 2px,transparent 3px) 0 0/46px 46px}
+.flap .k{background:linear-gradient(135deg,#EFEAE4,#E2DCD4)}
+/* Les côtés dessous, le haut et le bas par-dessus (ils se replient sur les côtés) */
+.flap.l{left:0;top:0;bottom:0;width:50.4%;transform-origin:0 50%;z-index:1}
+.flap.r{right:0;top:0;bottom:0;width:50.4%;transform-origin:100% 50%;z-index:1}
+.flap.t{left:0;right:0;top:0;height:50.4%;transform-origin:50% 0;z-index:2}
+.flap.b{left:0;right:0;bottom:0;height:50.4%;transform-origin:50% 100%;z-index:2}
+.flap.l .k,.flap.r .k{transform:rotateY(180deg)}
+.flap.t .k,.flap.b .k{transform:rotateX(180deg)}
+.flap.t .f{box-shadow:inset 0 -14px 18px -14px rgba(11,23,51,.16)}
+.flap.b .f{box-shadow:inset 0 14px 18px -14px rgba(11,23,51,.16)}
+.flap.l .f{box-shadow:inset -12px 0 16px -12px rgba(11,23,51,.12)}
+.flap.r .f{box-shadow:inset 12px 0 16px -12px rgba(11,23,51,.12)}
+#gift.open .flap.t{transform:rotateX(-172deg)}
+#gift.open .flap.b{transform:rotateX(172deg)}
+#gift.open .flap.l{transform:rotateY(172deg)}
+#gift.open .flap.r{transform:rotateY(-172deg)}
+#gift.gone{opacity:0;transition:opacity .45s}
+
+/* Les rubans sont dessinés (ils ondulent quand on les tire) */
+#rib{position:absolute;inset:0;width:100%;height:100%;z-index:3}
+
+#bow{position:absolute;left:50%;top:50%;width:250px;height:200px;margin:-104px 0 0 -125px;z-index:5;pointer-events:none;
+  transition:transform .6s cubic-bezier(.3,1.5,.5,1);filter:drop-shadow(0 9px 10px rgba(70,5,12,.42)) drop-shadow(0 2px 2px rgba(70,5,12,.35))}
+#bow svg{width:100%;height:100%;display:block;overflow:visible}
+#bow.loose1{transform:rotate(-3deg) scale(.98)}
+#bow.loose2{transform:rotate(4deg) scale(.95)}
+#bow.loose3{transform:rotate(-6deg) scale(.91) translateY(4px)}
+#bow.fly{transition:transform 1s cubic-bezier(.45,-0.35,.7,.35),opacity .9s .15s;transform:translateY(-80vh) rotate(-24deg) scale(.7);opacity:0}
+
+.say{position:absolute;left:0;right:0;text-align:center;z-index:6;pointer-events:none;transition:opacity .5s}
+.say.top{top:calc(env(safe-area-inset-top) + 7vh)}
+.say.bot{bottom:calc(env(safe-area-inset-bottom) + 6vh)}
+.say b{display:block;font-size:1.65rem;font-weight:850;letter-spacing:-.02em;color:#0B1733}
+.say span{display:block;margin-top:6px;font-size:1rem;color:#5A6275}
+.count{display:inline-flex;gap:7px;margin-top:12px}
+.count u{width:11px;height:11px;border-radius:50%;background:#E5262F;text-decoration:none;transition:background .3s,transform .3s}
+.count u.off{background:#E4E6EC;transform:scale(.8)}
+#gift.open .say{opacity:0}
+.tag{display:inline-block;max-width:calc(100% - 40px);padding:14px 22px 16px;border-radius:20px;background:#fff;box-shadow:0 8px 30px rgba(11,23,51,.14),0 0 0 1px rgba(11,23,51,.05)}
+.say.bot .tag span{margin-top:0}
+
+/* ---------- Ce qu'il y a dedans ---------- */
+#in{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 24px);color:#fff;
+  background:radial-gradient(120% 70% at 50% 0%,#23366B 0%,#0B1733 55%,#060B1A 100%)}
+#in>*{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s cubic-bezier(.2,.9,.3,1)}
+body.shown #in>*{opacity:1;transform:none}
+body.shown #in>*:nth-child(2){transition-delay:.15s}body.shown #in>*:nth-child(3){transition-delay:.3s}
+body.shown #in>*:nth-child(4){transition-delay:.45s}body.shown #in>*:nth-child(5){transition-delay:.6s}body.shown #in>*:nth-child(6){transition-delay:.75s}
+.icon{width:104px;height:104px;border-radius:26px;box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}
+.kick{margin-top:26px;font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#FF8A3D}
+h1{margin:8px 0 0;font-size:2.35rem;line-height:1.05;font-weight:900;letter-spacing:-.03em}
+.msg{margin:16px auto 0;max-width:330px;font-size:1.08rem;line-height:1.5;color:#C9D0E2}
+.cta{margin-top:30px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:60px;border:0;border-radius:18px;font:800 1.12rem Inter,system-ui,sans-serif;
+  color:#fff;background:linear-gradient(180deg,#FF8A3D,#E8620C);box-shadow:0 10px 28px rgba(232,98,12,.45);cursor:pointer;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:24px;height:24px}
+.btn.ok{background:#fff;color:#0B1733;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.note{font-size:.9rem;color:#8E97AE;min-height:1.3em}
+.help{display:none;width:100%;max-width:340px;margin-top:4px;padding:16px;border-radius:18px;background:rgba(255,255,255,.07);text-align:left;font-size:1rem;color:#E4E8F2}
+.help.on{display:block}
+.help ol{margin:0;padding-left:22px}.help li+li{margin-top:8px}
+.help .dots{display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle;margin:0 4px;padding:3px 7px;border-radius:7px;background:rgba(255,255,255,.14)}
+.help .dots i{width:4px;height:4px;border-radius:50%;background:#fff}
+.help a{color:#FF8A3D;font-weight:700}
+
+/* Les confettis (dessinés) */
+.cf{position:fixed;top:-20px;width:9px;height:15px;border-radius:2px;z-index:3;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate3d(var(--x),110vh,0) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.rib i{animation:none}.cf{display:none}}
+</style>
+</head>
+<body>
+<div id="in">
+  <img class="icon" src="fam-512.png" alt="">
+  <div class="kick">Une surprise pour toi</div>
+  <h1>Bon anniversaire<br>Maman</h1>
+  <p class="msg">Grâce à cette application, tu vas pouvoir faire tout le sport que tu veux, à ton rythme, et rester motivée chaque jour.</p>
+  <div class="cta">
+    <button class="btn" id="dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span>Télécharger l'application</span></button>
+    <div class="note" id="note"></div>
+    <div class="help" id="help"></div>
+  </div>
+</div>
+
+<div id="gift">
+  <div class="flap l"><b class="f"></b><b class="k"></b></div>
+  <div class="flap r"><b class="f"></b><b class="k"></b></div>
+  <div class="flap t"><b class="f"></b><b class="k"></b></div>
+  <div class="flap b"><b class="f"></b><b class="k"></b></div>
+  <canvas id="rib"></canvas>
+  <div id="bow"><svg viewBox="0 0 250 200">
+    <defs>
+      <linearGradient id="lp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A66"/><stop offset=".35" stop-color="#EC2A38"/><stop offset=".75" stop-color="#C11624"/><stop offset="1" stop-color="#8C0C18"/></linearGradient>
+      <linearGradient id="lin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5E0710"/><stop offset=".6" stop-color="#8E0F1B"/><stop offset="1" stop-color="#B3141F"/></linearGradient>
+      <linearGradient id="lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F23A47"/><stop offset=".6" stop-color="#C9192A"/><stop offset="1" stop-color="#8E0F1B"/></linearGradient>
+      <linearGradient id="tA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B01422"/><stop offset=".5" stop-color="#E52A38"/><stop offset="1" stop-color="#C31A29"/></linearGradient>
+      <linearGradient id="tB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E0B16"/><stop offset="1" stop-color="#A3121F"/></linearGradient>
+      <radialGradient id="kn" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FF6E78"/><stop offset=".45" stop-color="#E3222F"/><stop offset="1" stop-color="#7E0B16"/></radialGradient>
+      <filter id="sf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
+      <filter id="sf2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1"/></filter>
+      <g id="loop">
+        <!-- la boucle : le dessus satiné, l'ouverture sombre, la lèvre qui revient vers le nœud -->
+        <path d="M120 96 C96 58 46 18 20 38 C0 54 8 100 48 114 C76 123 104 114 120 108Z" fill="url(#lp)"/>
+        <path d="M113 98 C92 72 54 46 36 56 C26 63 34 86 62 96 C82 102 100 101 113 101Z" fill="url(#lin)"/>
+        <path d="M120 108 C98 116 66 120 44 110 C28 102 24 90 32 82 C44 98 82 108 120 101Z" fill="url(#lip)"/>
+        <path d="M28 40 C46 26 78 40 104 72" stroke="#fff" stroke-opacity=".55" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#sf)"/>
+        <path d="M30 44 C46 34 72 44 98 70" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" fill="none" stroke-linecap="round" filter="url(#sf2)"/>
+        <path d="M36 106 C58 114 88 113 114 106" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round" filter="url(#sf)"/>
+        <path d="M120 97 C110 92 100 90 90 92 M120 104 C110 104 98 108 88 112 M119 100 C108 98 96 99 84 102" stroke="#5E0710" stroke-opacity=".5" stroke-width="1.6" fill="none" stroke-linecap="round" filter="url(#sf2)"/>
+      </g>
+      <g id="tail">
+        <!-- le pan : il tourne sur lui-même (l'envers plus sombre) et finit en V -->
+        <path d="M116 112 C108 128 98 140 92 150 L108 156 C112 144 120 130 126 116Z" fill="url(#tA)"/>
+        <path d="M92 150 C86 160 78 172 70 188 L83 183 L90 196 C98 180 104 166 108 156Z" fill="url(#tB)"/>
+        <path d="M118 118 C112 132 104 144 98 152" stroke="#fff" stroke-opacity=".4" stroke-width="2" fill="none" stroke-linecap="round" filter="url(#sf2)"/>
+      </g>
+    </defs>
+    <use href="#tail"/>
+    <use href="#tail" transform="translate(250 0) scale(-1 1)"/>
+    <use href="#loop"/>
+    <use href="#loop" transform="translate(250 0) scale(-1 1)"/>
+    <!-- le nœud du milieu, serré, avec ses fronces -->
+    <path d="M110 88 C116 82 134 82 140 88 C146 98 146 112 140 120 C134 126 116 126 110 120 C104 110 104 98 110 88Z" fill="url(#kn)"/>
+    <path d="M115 90 C119 100 119 110 115 119 M135 90 C131 100 131 110 135 119 M125 86 C123 98 123 112 125 124" stroke="#5E0710" stroke-opacity=".45" stroke-width="1.5" fill="none" stroke-linecap="round" filter="url(#sf2)"/>
+    <path d="M114 92 C120 86 130 86 136 92" stroke="#fff" stroke-opacity=".6" stroke-width="2.4" fill="none" stroke-linecap="round" filter="url(#sf2)"/>
+  </svg></div>
+  <div class="say top"><div class="tag"><b>Un cadeau pour toi</b><span>Enlève les 4 rubans pour l'ouvrir</span></div></div>
+  <div class="say bot"><div class="tag"><span>Fais glisser chaque ruban vers l'extérieur</span><div class="count"><u></u><u></u><u></u><u></u></div></div></div>
+</div>
+
+<script>
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const gift = document.getElementById('gift'), bow = document.getElementById('bow'), dots = [...document.querySelectorAll('.count u')];
+const cv = document.getElementById('rib'), g = cv.getContext('2d');
+let W = 0, H = 0, left = 4, running = true;
+function size() { const r = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); }
+size(); addEventListener('resize', size);
+
+// Le ruban : un satin rouge en 7 bandes (foncé au bord, brillant au milieu). Chaque bande est assombrie ou éclairée
+// selon la pente de l'onde : c'est ce qui donne l'effet du tissu qui ondule et tourne.
+const HW = 34;
+const BANDS = [[163, 18, 31], [210, 30, 45], [234, 52, 66], [247, 99, 108], [234, 52, 66], [210, 30, 45], [163, 18, 31]];
+const CUTS = [-1, -.78, -.45, -.12, .12, .45, .78, 1];
+const RIB = {R: [1, 0], L: [-1, 0], T: [0, -1], B: [0, 1]};
+const S = {}; for (const k in RIB) S[k] = {d: 0, v: 0, A: 0, ph: Math.random() * 6, drag: false, gone: false, fade: 1, done: false};
+
+function draw(k, t) {
+  const st = S[k]; if (st.done) return;
+  const [ax, ay] = RIB[k], nx = -ay, ny = ax, cx = W / 2, cy = H / 2;
+  const L = (ax ? W : H) / 2 + 60, step = 5, pts = [];
+  for (let s = 0; s <= L; s += step) {
+    const env = Math.min(1, s / 70) * (0.55 + 0.45 * Math.min(1, s / 260));
+    const w = st.A * env * (Math.sin(s * 0.034 - st.ph) + 0.35 * Math.sin(s * 0.081 + st.ph * 1.7));
+    const slope = st.A * env * (0.034 * Math.cos(s * 0.034 - st.ph) + 0.35 * 0.081 * Math.cos(s * 0.081 + st.ph * 1.7));
+    const tw = Math.min(1, st.A / 22) * Math.pow(Math.sin(s * 0.016 - st.ph * 0.7), 2);  // le ruban tourne : il paraît plus étroit
+    const hw = HW * (1 - 0.5 * tw);
+    const px = cx + ax * (s + st.d) + nx * w, py = cy + ay * (s + st.d) + ny * w;
+    pts.push([px, py, hw, slope, tw]);
+  }
+  g.globalAlpha = st.fade;
+  // l'ombre portée sur le papier (plus grande quand le ruban se soulève)
+  const lift = Math.min(1, st.A / 12);
+  g.beginPath();
+  pts.forEach(([x, y, hw], i) => { const X = x + nx * hw + 2 + lift * 4, Y = y + ny * hw + 3 + lift * 6; i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+  for (let i = pts.length - 1; i >= 0; i--) { const [x, y, hw] = pts[i]; g.lineTo(x - nx * hw + 2 + lift * 4, y - ny * hw + 3 + lift * 6); }
+  g.fillStyle = `rgba(90,8,20,${0.14 + 0.1 * lift})`; g.fill();
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0, h0, sl0, tw0] = pts[i], [x1, y1, h1] = pts[i + 1];
+    const f = Math.max(.5, Math.min(1.25, 1 - 0.55 * Math.min(1, Math.abs(sl0) * 1.6) + 0.35 * sl0 - 0.25 * tw0));
+    for (let j = 0; j < 7; j++) {
+      const a = CUTS[j], b = CUTS[j + 1], c = BANDS[j];
+      g.beginPath();
+      g.moveTo(x0 + nx * h0 * a, y0 + ny * h0 * a); g.lineTo(x1 + nx * h1 * a, y1 + ny * h1 * a);
+      g.lineTo(x1 + nx * h1 * b, y1 + ny * h1 * b); g.lineTo(x0 + nx * h0 * b, y0 + ny * h0 * b); g.closePath();
+      const col = `rgb(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[1] * f) | 0},${Math.min(255, c[2] * f) | 0})`;
+      g.fillStyle = col; g.strokeStyle = col; g.lineWidth = .7; g.fill(); g.stroke();
+    }
+  }
+  // deux fines lignes brillantes, comme sur un vrai ruban de satin
+  for (const u of [-.66, .66]) {
+    g.beginPath(); pts.forEach(([x, y, hw], i) => { const X = x + nx * hw * u, Y = y + ny * hw * u; i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+    g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineWidth = 1.3; g.stroke();
+  }
+  // la flèche fine et longue qui montre le sens (seulement au repos)
+  if (!st.drag && !st.gone && st.d < 2) {
+    const o = 8 * Math.sin(t * 3.6), s0 = Math.min(L - 90, (ax ? W : H) / 4 - 20) + o, len = 70;
+    const X0 = cx + ax * s0, Y0 = cy + ay * s0, X1 = X0 + ax * len, Y1 = Y0 + ay * len;
+    g.globalAlpha = st.fade * (0.55 + 0.4 * Math.sin(t * 3.6 + 1.2));
+    g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X1, Y1);
+    g.moveTo(X1 - ax * 10 + nx * 7, Y1 - ay * 10 + ny * 7); g.lineTo(X1, Y1); g.lineTo(X1 - ax * 10 - nx * 7, Y1 - ay * 10 - ny * 7); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  for (const k in S) {
+    const st = S[k]; if (st.done) continue;
+    if (st.gone) {          // il part : il glisse de plus en plus vite et ondule de plus en plus
+      st.v = Math.min(3200, st.v * (1 + 2.2 * dt) + 900 * dt); st.d += st.v * dt; st.A += (34 - st.A) * dt * 3; st.ph += dt * 9;
+      if (st.d > (RIB[k][0] ? W : H) * .35) st.fade = Math.max(0, st.fade - dt * 2.2);
+      if (st.d > (RIB[k][0] ? W : H) + 100 || st.fade <= 0) st.done = true;
+    } else if (st.drag) {   // tenu dans les doigts : il se soulève et ondule
+      st.A += (Math.min(24, 5 + st.d * 0.15) - st.A) * Math.min(1, dt * 7); st.ph += dt * (4.5 + Math.min(6, Math.abs(st.vd || 0) * 0.01));
+    } else {                // lâché trop tôt : il revient se poser, bien à plat
+      st.v += (-st.d * 140 - st.v * 18) * dt; st.d = Math.max(0, st.d + st.v * dt); st.A += (0 - st.A) * Math.min(1, dt * 5); st.ph += dt * 3;
+    }
+  }
+  g.clearRect(0, 0, W, H);
+  // les rubans du haut et du bas d'abord : ceux de gauche et de droite passent par-dessus, comme sur un vrai paquet
+  for (const k of ['T', 'B', 'L', 'R']) draw(k, now / 1000);
+  if (running) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Toucher : sur un ruban, on le tire vers son bord. Au milieu (sous le nœud), le premier mouvement choisit le ruban.
+let cur = null, x0 = 0, y0 = 0, t0 = 0, lx = 0, ly = 0, lt = 0;
+function pick(x, y) {
+  const dx = x - W / 2, dy = y - H / 2, near = HW + 16;
+  if (Math.abs(dy) < near && Math.abs(dx) > 26) return dx > 0 ? 'R' : 'L';
+  if (Math.abs(dx) < near && Math.abs(dy) > 26) return dy > 0 ? 'B' : 'T';
+  return null;
+}
+cv.addEventListener('pointerdown', e => {
+  const dx = e.clientX - W / 2, dy = e.clientY - H / 2;
+  let k = pick(e.clientX, e.clientY);
+  if (!k && Math.abs(dx) < HW + 16 && Math.abs(dy) < HW + 16) k = '?';
+  if (!k || (k !== '?' && (S[k].gone || S[k].done))) return;
+  cur = k; x0 = lx = e.clientX; y0 = ly = e.clientY; t0 = lt = performance.now();
+  if (k !== '?') { S[k].drag = true; S[k].v = 0; buzz(8); }
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!cur) return;
+  const dx = e.clientX - x0, dy = e.clientY - y0;
+  if (cur === '?') {
+    if (Math.hypot(dx, dy) < 10) return;
+    const k = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'B' : 'T');
+    if (S[k].gone || S[k].done) return;
+    cur = k; S[k].drag = true; S[k].v = 0; buzz(8);
+  }
+  const st = S[cur], [ax, ay] = RIB[cur], now = performance.now();
+  st.d = Math.max(0, dx * ax + dy * ay);
+  st.vd = ((e.clientX - lx) * ax + (e.clientY - ly) * ay) / Math.max(1, now - lt) * 1000; lx = e.clientX; ly = e.clientY; lt = now;
+});
+const up = () => {
+  if (!cur) return; const k = cur; cur = null; if (k === '?') return;
+  const st = S[k]; st.drag = false;
+  const half = (RIB[k][0] ? W : H) / 2, speed = st.vd || 0;
+  if (st.d > Math.min(110, half * .38) || (st.d > 35 && speed > 600)) {
+    st.gone = true; st.v = Math.max(700, speed); left--; dots[3 - left].classList.add('off'); buzz(25);
+    bow.className = left ? 'loose' + (4 - left) : '';
+    if (!left) setTimeout(openGift, 450);
+  } else st.v = 0;
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+function openGift() {
+  buzz([30, 60, 40]); bow.className = 'fly';
+  setTimeout(() => { gift.classList.add('open'); }, 420);
+  setTimeout(() => { document.body.classList.add('shown'); confetti(); }, 900);
+  setTimeout(() => { gift.classList.add('gone'); }, 1900);
+  setTimeout(() => { running = false; gift.style.display = 'none'; document.querySelector('meta[name=theme-color]').content = '#0B1733'; }, 2400);
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const C = ['#FF8A3D', '#E5262F', '#FFFFFF', '#F7C948', '#7C9CFF', '#46C98B'];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement('i'); c.className = 'cf';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = C[i % C.length];
+    c.style.setProperty('--x', (Math.random() * 160 - 80) + 'px'); c.style.setProperty('--r', (Math.random() * 1080 - 540) + 'deg');
+    c.style.animationDuration = (2.2 + Math.random() * 2) + 's'; c.style.animationDelay = (Math.random() * .7) + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 5200);
+  }
+}
+
+// ---------- Télécharger : la vraie installation d'Android, en un toucher ----------
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const dl = document.getElementById('dl'), note = document.getElementById('note'), help = document.getElementById('help');
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installed() {
+  dl.classList.add('ok'); dl.querySelector('span').textContent = 'Ouvrir TNR Famille';
+  dl.querySelector('svg').innerHTML = '<path d="M5 12l5 5L20 7"/>';
+  note.textContent = 'C\'est installé : l\'icône est sur ton écran d\'accueil.'; help.classList.remove('on');
+  dl.onclick = () => { location.href = './'; };
+}
+addEventListener('appinstalled', () => { buzz([20, 40, 20]); installed(); });
+dl.onclick = async () => {
+  buzz(15);
+  if (window.BIP) {
+    const p = window.BIP; window.BIP = null;
+    p.prompt(); note.textContent = 'Touche « Installer » dans la fenêtre.';
+    const r = await p.userChoice.catch(() => ({}));
+    if (r.outcome === 'accepted') { note.textContent = 'Installation en cours…'; setTimeout(installed, 1500); }
+    else note.textContent = 'Pas de souci : touche à nouveau le bouton quand tu veux.';
+    return;
+  }
+  // Pas de fenêtre d'installation (autre navigateur, ou déjà installée) : les 2 gestes à faire.
+  help.innerHTML = isIOS
+    ? '<ol><li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut), en bas de l\'écran.</li><li>Touche <b>Sur l\'écran d\'accueil</b>, puis <b>Ajouter</b>.</li></ol>'
+    : '<ol><li>Touche les <span class="dots"><i></i><i></i><i></i></span> en haut à droite de l\'écran.</li><li>Touche <b>Installer l\'application</b> (ou <b>Ajouter à l\'écran d\'accueil</b>), puis <b>Installer</b>.</li></ol><p style="margin:12px 0 0">Déjà installée ? <a href="./">Ouvrir TNR Famille</a></p>';
+  help.classList.add('on'); note.textContent = '';
+};
+if (matchMedia('(display-mode: standalone)').matches) installed();
+</script>
+</body>
+</html>
