@@ -1674,3 +1674,50 @@ html.home .top h1{line-height:1.02}
 html.home .top small.tdate{margin-bottom:4px}
 html.home .page.tight4{gap:6px}
 html.home .page>.card.chkd{display:flex;flex-direction:column;justify-content:center}
+
+/* ===== Le scanner plein écran : la vidéo sans animation ni coins arrondis (certains téléphones l'affichent noire sinon) ===== */
+.scanv{position:fixed;inset:0;z-index:95;background:#000;color:#fff;opacity:0;transition:opacity .25s;display:flex;flex-direction:column}
+.scanv.on{opacity:1}
+.scanv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.scanv .sv-mask{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;padding-bottom:150px}
+.scanv .frame{position:relative;width:82%;max-width:360px;aspect-ratio:2/1;border-radius:16px;border:2.5px solid rgba(255,255,255,.95);box-shadow:0 0 0 2000px rgba(0,0,0,.5);transition:border-color .25s,transform .3s}
+.scanv .frame i{position:absolute;left:6%;right:6%;top:50%;height:2px;border-radius:2px;background:#ff4b3e;box-shadow:0 0 12px #ff4b3e;animation:scanl 1.8s ease-in-out infinite;opacity:0}
+.scanv.live .frame i{opacity:1}
+.scanv.hit .frame{border-color:#3DDC84;transform:scale(1.04)}.scanv.hit .frame i{background:#3DDC84;box-shadow:0 0 12px #3DDC84;animation:none}
+.scanv .sv-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.scanv .sv-top b{font-size:1.05rem}
+.scanv .iconbtn{background:rgba(255,255,255,.16);color:#fff}
+.scanv .iconbtn.on{background:#F7C948;color:#000}
+.scanv .sv-msg{position:relative;z-index:2;margin:auto 16px 10px;text-align:center;font-weight:700;font-size:1rem;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.scanv .sv-bot{position:relative;z-index:2;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);background:var(--card);color:var(--ink);border-radius:22px 22px 0 0}
+.scanv .sv-bot .kick{margin:0 0 8px}
+.scanv .sv-bot .btn.sm{min-height:54px}
+.scanv #bcErr{color:var(--r);min-height:1em;margin:6px 0 0}
+.mf4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scanv [hidden]{display:none!important}
+.pkx{margin-left:6px!important}.prow .pkb{margin:0 0 0 auto}
+
+/* ===== Accueil sur petit écran (vieux téléphone, boutons Android en bas, grande police) ===== */
+html.home.hsmall .top{padding-top:calc(var(--st) + 6px);padding-bottom:6px}
+html.home.hsmall .top h1{font-size:1.5rem}
+html.home.hsmall .top .pfb .pft{display:none}
+html.home.hsmall .top small.tdate{margin-bottom:2px}
+html.home .page.tight5{gap:5px;padding-top:2px;padding-bottom:2px}
+html.home .page.tight5 .card{padding:10px 14px}
+html.home .page.tight5 .chk-f .face{padding:6px 2px}
+html.home .page.tight5 .chk-p h3{margin-bottom:6px;font-size:1.05rem}
+html.home .page.tight5 .chk-vp{margin-top:4px}
+html.home .page.tight5 .chk-ft{margin-top:2px}
+html.home .page.tight5 .hcard .hhead{margin-bottom:4px}
+html.home .page.tight5 .hcard .seg{margin-top:8px}
+html.home .page.tight5 .hcard .seg button{padding-top:4px;padding-bottom:4px}
+html.home .page.tight5 .hcard .btn.go{margin-top:8px;min-height:44px;padding-top:8px;padding-bottom:8px}
+html.home .page.tight5 .wkc .wob{padding-bottom:4px}
+html.home .page.tight5 .wkc .wob b{font-size:1.15rem}
+html.home .page.tight5 .wgrid{margin-top:6px}
+/* Ça ne rentre vraiment pas : la page défile (rien n'est caché, rien n'est coupé). */
+html.home.hscroll,html.home.hscroll body{overflow:visible;height:auto;overscroll-behavior:auto}
+html.home.hscroll .page{overflow:visible;height:auto!important;justify-content:flex-start;padding-bottom:calc(var(--sb) + 96px)}
+html.home .page.tight5 .chk-f .face{padding:4px 2px;gap:0}
+html.home .page.tight5 .chk-f .face svg{width:22px;height:22px}
+html.home .page.tight5 .hcard .hlist .pill{min-height:44px;padding-top:6px;padding-bottom:6px}

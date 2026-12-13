@@ -558,21 +558,27 @@ function homeFit() {
   const on = UI.tab === 'today' && UI.screen === 'main', page = $('#page');
   document.documentElement.classList.toggle('home', on);
   if (!page) return;
-  if (!on) { page.style.height = ''; page.classList.remove('tight', 'tight2', 'tight3', 'tight4'); return; }
+  const H = document.documentElement, LV = ['tight', 'tight2', 'tight3', 'tight4', 'tight5'];
+  H.classList.remove('hsmall', 'hscroll');
+  if (!on) { page.style.height = ''; page.classList.remove(...LV); return; }
   window.scrollTo(0, 0);
   const room = () => innerHeight - ($('#top')?.offsetHeight || 0) - ($('#nav')?.offsetHeight || 0);
-  page.classList.remove('tight', 'tight2', 'tight3', 'tight4'); page.style.height = room() + 'px';
+  page.classList.remove(...LV); page.style.height = room() + 'px';
   // La Forme du jour garde la même hauteur, répondue ou pas : on retient la hauteur des questions.
   const ck = page.querySelector('.card.chkd'); if (ck) ck.style.minHeight = (Number(localStorage.getItem('fam:chkH')) || 185) + 'px';
   // La hauteur qu'il faut, sans compter l'animation d'entrée (les cartes qui glissent ne comptent pas).
   const need = () => { const cs = getComputedStyle(page), K = [...page.children]; return K.reduce((h, c) => h + c.offsetHeight, 0) + (parseFloat(cs.rowGap) || 0) * Math.max(0, K.length - 1) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom); };
   const hl = page.querySelector('.hlist'); if (hl) hl.style.maxHeight = '';
-  for (const c of ['tight', 'tight2', 'tight3', 'tight4']) if (need() > page.clientHeight + 1) page.classList.add(c);
+  for (const c of LV.slice(0, 4)) if (need() > page.clientHeight + 1) page.classList.add(c);
+  // Petit écran (ou grande police du téléphone) : le titre tient sur une ligne et les cartes se resserrent encore.
+  if (need() > page.clientHeight + 1) { page.classList.add('tight5'); H.classList.add('hsmall'); page.style.height = room() + 'px'; }
   // Les questions de la Forme du jour : on retient leur hauteur (une fois l'écran resserré) ; la carte répondue garde la même.
   const cq = page.querySelector('.card.chk'); if (cq) localStorage.setItem('fam:chkH', cq.offsetHeight);
   // Encore trop haut (plusieurs séances ou activités) : la liste du jour se raccourcit et on la fait glisser.
   const over = need() - page.clientHeight;
   if (hl && over > 1) { hl.style.maxHeight = Math.max(50, hl.offsetHeight - over) + 'px'; hl.classList.add('more'); }
+  // Toujours trop haut (très petit écran) : rien n'est coupé, la page défile, comme les autres pages.
+  if (need() > page.clientHeight + 1) { H.classList.add('hscroll'); page.style.height = ''; }
 }
 addEventListener('resize', () => { if (UI.tab === 'today') homeFit(); });
 // Le sélecteur Complète / Allégée / Express : la pastille glisse sous la version choisie.
@@ -1222,15 +1228,15 @@ function tTrain() {
   // Mon programme, sous le planning : ses séances (et celles que la personne a créées, en couleur), à glisser sur un jour.
   const progHtml = !(prog || mine.length) ? '' : (`<div class="sec"><h2>Mon programme</h2>${prog?.by === 'coach' ? '<span class="tag g">Préparé par Oscar</span>' : ''}</div>
     <div class="card progc">${prog ? `<div class="kick t">${esc(prog.name)} · semaine ${wk.n} sur 4${wk.deload ? ' · allégée' : ''}</div>` : ''}
-    <div class="list" style="margin-top:4px">${[...(prog?.sessions || []), ...mine].map(s => `<div class="li prow ${s.mine ? 'mine' : ''}" data-act="pick" data-pid="${s.id}" role="button" tabindex="0">${sessBadge(s)}<span class="lt"><b>${esc(s.name)}</b><small>${s.mine ? 'Ma séance · ' : esc(s.sub || '') + ' · '}${plural(s.items.length, 'exercice', 'exercices')} · ${u(famVerMin(s, 'full', s.mine ? famWeekFor(s) : wk), 'min')}</small></span><span class="pk">${ic('cal')}</span></div>`).join('')}</div>
-    <p class="tiny muted" style="margin-top:8px">Touche une séance, puis le jour où tu veux la faire.</p></div>`);
+    <div class="list" style="margin-top:4px">${[...(prog?.sessions || []), ...mine].map(s => `<div class="li prow ${s.mine ? 'mine' : ''}" data-act="sess" data-id="${s.id}" role="button" tabindex="0">${sessBadge(s)}<span class="lt"><b>${esc(s.name)}</b><small>${s.mine ? 'Ma séance · ' : esc(s.sub || '') + ' · '}${plural(s.items.length, 'exercice', 'exercices')} · ${u(famVerMin(s, 'full', s.mine ? famWeekFor(s) : wk), 'min')}</small></span><button class="pkb" data-act="pick" data-pid="${s.id}" data-name="${esc(s.name)}" aria-label="Placer ${esc(s.name)} sur un jour">${ic('cal')}</button></div>`).join('')}</div>
+    <p class="tiny muted" style="margin-top:8px">Touche une séance pour la voir. Touche ${ic('cal')} pour la placer sur un jour.</p></div>`);
   parts.push(`<div class="card" id="planCard"><div class="row sb"><button class="iconbtn" data-act="wk" data-d="-1" aria-label="Semaine d'avant">${ic('chevL')}</button><div style="text-align:center"><div class="kick" style="justify-content:center;margin:0">${UI.weekOff === 0 ? 'Mon planning' : UI.weekOff > 0 ? 'Plus tard' : 'Avant'}</div><b>${dshort(start)} – ${dshort(dadd(start, N - 1))}</b></div><button class="iconbtn" data-act="wk" data-d="1" aria-label="Semaine d'après" ${UI.weekOff >= 3 ? 'disabled style="opacity:.3"' : ''}>${ic('chevR')}</button></div>
     ${UI.weekOff >= 0 ? `<p class="tiny muted aghint">${ic('plus')} Touche + pour noter quelque chose de rapide : vélo, marche, un exercice…</p>` : ''}
     <div style="margin-top:6px">${plan.map(r => {
       const items = [];
       for (const l of r.logs) items.push(`<button class="pill done" data-act="log" data-id="${l.id}"><span class="badge t" style="width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--t);color:#fff">${ic('check')}</span><span class="lt"><b>${esc(l.name)}</b><small>${u(l.min || 0, 'min')}${l.sid === 'act' ? '' : ' · ' + plural(famSetsDone(l), 'série', 'séries')}${famIntTxt(l) ? ' · ' + famIntTxt(l) : ''}</small></span>${ic('chevR')}</button>`);
       if (r.state === 'missed') items.push(`<div class="pill miss"><span class="lt"><b>Séance pas faite</b><small>Pas grave : la suivante t'attend.</small></span>${r.k >= dadd(t, -3) ? `<button class="btn sm soft" data-act="move" data-k="${r.k}">Déplacer</button>` : ''}</div>`);
-      if (r.state === 'today' || r.state === 'next') items.push(`<div class="pill ${r.sess.mine ? 'mine' : ''}" data-act="sess" data-id="${r.sess.id}" role="button" tabindex="0"><span class="lt"><b>${mineMark(r.sess)}${esc(r.sess.name)}</b><small>${esc(r.sess.mine ? 'Ma séance' : r.sess.sub || '')}</small></span>${pkBtn(r.sess.id, r.k, r.sess.name)}</div>`);
+      if (r.state === 'today' || r.state === 'next') items.push(`<div class="pill ${r.sess.mine ? 'mine' : ''}" data-act="sess" data-id="${r.sess.id}" role="button" tabindex="0"><span class="lt"><b>${mineMark(r.sess)}${esc(r.sess.name)}</b><small>${esc(r.sess.mine ? 'Ma séance' : r.sess.sub || '')}</small></span>${pkBtn(r.sess.id, r.k, r.sess.name)}<button class="pkb pkx" data-act="unplace" data-k="${r.k}" aria-label="Retirer ${esc(r.sess.name)} de ce jour">${ic('close')}</button></div>`);
       if (sp && (r.sportPlanned || r.sport.length)) items.push(r.sport.length ? `<div class="pill sp"><span class="lt"><b>${esc(sportName(sp))}</b><small>Faite · ${u(r.sport[0].min, 'min')}</small></span></div>`
         : `<div class="pill sp" data-act="sp-day" data-k="${r.k}" role="button" tabindex="0"><span class="lt"><b>${esc(sportName(sp))}</b><small>${r.k < t ? 'Pas notée' : 'Prévue'}</small></span>${r.k >= t ? pkBtn('sp', r.k, sportName(sp)) : ic('chevR')}</div>`);
       for (const a of r.ag) if (!a.done) items.push(agPill(a, r.k, t));
@@ -1243,6 +1249,13 @@ function tTrain() {
   parts.push(`<div class="sec"><h2>Historique</h2></div><div class="card">${L.length ? `<div class="list">${L.slice(0, UI.histAll ? 200 : 6).map(l => `<button class="li" data-act="log" data-id="${l.id}"><span class="badge">${dparse(l.date).getDate()}</span><span class="lt"><b>${esc(l.name)}</b><small>${esc(drel(l.date))} · ${u(l.min || 0, 'min')}${l.sid === 'act' ? '' : ' · ' + plural(famSetsDone(l), 'série', 'séries')}</small></span>${ic('chevR')}</button>`).join('')}</div>${L.length > 6 && !UI.histAll ? '<button class="link" data-act="hist-all">Tout voir</button>' : ''}` : `<div class="empty">${ic('dumb')}<p>Tes séances faites apparaîtront ici.</p></div>`}</div>`);
   return ['Séances', parts.join('')];
 }
+// Retirer une séance d'un jour du planning (seulement du planning : la séance reste dans « Mon programme »). On peut annuler.
+ACT.unplace = (t, e) => {
+  e?.stopPropagation();
+  const k = t.dataset.k, mon = monday(k), before = SRC.get('plan', mon);
+  famUnplace(k); buzz(8);
+  toastUndo('Séance retirée de ' + drel(k), () => { if (before) FS.put('plan', mon, before); else FS.del('plan', mon); });
+};
 ACT.wk = t => { UI.weekOff = clamp(UI.weekOff + Number(t.dataset.d), -12, 3); renderTab(false); };
 ACT['hist-all'] = () => { UI.histAll = true; renderTab(false); };
 ACT.move = (t, e) => {
@@ -1406,11 +1419,26 @@ function tFood() {
   }
   // L'eau : des verres de 25 cl, jusqu'au maximum de la personne. Le minimum et le maximum dépendent d'elle (poids, âge, sexe) et du sport du jour.
   const wMin = famWaterMin(prof(), k), wMax = famWaterMax(prof(), k), wN = m.water || 0;
-  parts.push(`<div class="card"><div class="row sb"><div><div class="kick r">${ic('drop')} Eau${k === today() ? '' : ' · ' + esc(drel(k))}</div><h3>${u(fnum(wN * 0.25, 2), 'L')} <span class="muted small" style="font-weight:600">${wN >= wMin ? 'minimum atteint' : `minimum ${u(fnum(wMin * 0.25, 2), 'L')}`}</span></h3></div></div><div class="glasses" style="grid-template-columns:repeat(${wMax},minmax(0,1fr))">${[...Array(wMax)].map((_, i) => `<button class="glass ${i < wN ? 'on' : ''} ${i >= wMin ? 'opt' : ''}" data-act="water" data-i="${i}" aria-label="Verre ${i + 1}">${i === wMin - 1 ? '<em>min</em>' : i === wMax - 1 ? '<em>max</em>' : ''}</button>`).join('')}</div><p class="tiny muted wtip">1 verre = 25${NB}cl · au plus ${u(fnum(wMax * 0.25, 2), 'L')}</p></div>`);
+  parts.push(`<div class="card"><div class="row sb"><div><div class="kick r">${ic('drop')} Eau${k === today() ? '' : ' · ' + esc(drel(k))}</div><h3 class="wh">${waterHead(wN, wMin)}</h3></div></div><div class="glasses" style="grid-template-columns:repeat(${wMax > 8 ? Math.ceil(wMax / 2) : wMax},minmax(0,1fr))">${[...Array(wMax)].map((_, i) => `<button class="glass ${i < wN ? 'on' : ''} ${i >= wMin ? 'opt' : ''}" data-act="water" data-i="${i}" aria-label="Verre ${i + 1}">${i === wMin - 1 ? '<em>min</em>' : i === wMax - 1 ? '<em>max</em>' : ''}</button>`).join('')}</div><p class="tiny muted wtip">1 verre = 25${NB}cl · au plus ${u(fnum(wMax * 0.25, 2), 'L')}</p></div>`);
   return ['Repas', parts.join('')];
 }
 ACT.fday = t => { UI.foodDay = t.dataset.k; renderTab(false); };
-ACT.water = t => { const k = UI.foodDay || today(), m = FS.get('meals', k) || {}, i = Number(t.dataset.i), w = (m.water || 0) === i + 1 ? i : i + 1; FS.put('meals', k, {...m, water: w}); buzz(6); };
+const waterHead = (wN, wMin) => `${u(fnum(wN * 0.25, 2), 'L')} <span class="muted small" style="font-weight:600">${wN >= wMin ? 'minimum atteint' : `minimum ${u(fnum(wMin * 0.25, 2), 'L')}`}</span>`;
+// Un verre touché se remplit tout de suite, sur place : on ne redessine pas toute la page à chaque verre
+// (sur un téléphone lent, le toucher suivant tombait pendant le redessin et se perdait). La page (flamme du jour, ce qu'il manque)
+// se met à jour une fois qu'on a fini de toucher les verres.
+let PTR_DOWN = false;
+addEventListener('pointerdown', () => { PTR_DOWN = true; }, true);
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { PTR_DOWN = false; }, true);
+ACT.water = t => {
+  const k = UI.foodDay || today(), m = FS.get('meals', k) || {}, i = Number(t.dataset.i), w = (m.water || 0) === i + 1 ? i : i + 1;
+  UI.quiet = true; FS.put('meals', k, {...m, water: w}); UI.quiet = false; buzz(6);
+  const card = t.closest('.card');
+  if (card) { $$('.glass', card).forEach((g, j) => g.classList.toggle('on', j < w)); const h = card.querySelector('.wh'); if (h) h.innerHTML = waterHead(w, famWaterMin(prof(), k)); }
+  clearTimeout(UI.waterT);
+  const later = () => { if (PTR_DOWN) { UI.waterT = setTimeout(later, 400); return; } if (UI.tab === 'food' && UI.screen === 'main' && !UI.live && !OV.length) renderTab(false); };
+  UI.waterT = setTimeout(later, 1300);
+};
 ACT['meal-ok'] = t => { const k = UI.foodDay || today(), m = FS.get('meals', k) || {}, s = t.dataset.s; if (prof().meals === 'non') FS.put('profile', 'main', {...prof(), meals: 'plan'}); FS.put('meals', k, {...m, [s]: {...m[s], ok: !m[s]?.ok}}); buzz(8); };
 // Retirer un plat d'un geste : la ligne se replie, puis le plat part. « Annuler » le remet.
 ACT['meal-sw'] = t => {
@@ -1612,20 +1640,6 @@ function foodQty(f, done) {
     if (e.target.closest('[data-ok]')) ok();
   });
 }
-// Le lecteur de code-barres : la caméra du téléphone. Le navigateur sait souvent lire les codes (BarcodeDetector) ;
-// sinon on charge une petite bibliothèque libre (barcode-detector, gratuite). On peut aussi taper les chiffres.
-let BD_LOAD = null;
-async function famBarcode() {
-  const ok = () => 'BarcodeDetector' in window;
-  if (!ok() && !BD_LOAD) BD_LOAD = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/polyfill.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
-  if (!ok()) await BD_LOAD;
-  return new BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e']});
-}
-async function offProduct(code) {
-  const r = await fetch(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_F}`);
-  if (r.status === 404) return null; if (!r.ok) throw new Error(r.status);
-  const j = await r.json(); return j.status === 1 || j.product ? offFood({...j.product, code}) : null;
-}
 // Le bouton scanner en haut : mes courses. On scanne un produit : ses valeurs, puis « Ajouter dans mes courses ».
 ACT.pantry = () => scanner(f => { const prev = FS.get('foodfav', favId(f)) || null; pantryAdd(f); recentAdd(f); buzz([12, 30, 12]); productSheet(f, null, prev); }, `<button class="btn soft" data-mylist style="width:100%;margin-top:14px">${ic('list')} Voir mes courses</button>`,
   o => { o.sh.querySelector('[data-mylist]').onclick = () => { o.close(); pantryList(); }; });
@@ -1652,33 +1666,138 @@ function productSheet(f, after, prev) {
   o.sh.querySelector('[data-ok]').onclick = () => { o.close(); after?.(); };
   o.sh.querySelector('[data-no]').onclick = () => { const id = favId(f); if (had) pantryAdd(f, false); else if (prev) FS.put('foodfav', id, prev); else FS.del('foodfav', id); FS.put('flag', 'frecent', {items: recents().filter(x => favId(x) !== id), at: Date.now()}); buzz(6); toast('Pas ajouté à tes courses ni à tes favoris'); o.close(); after?.(); };
 }
+// Le lecteur de code-barres. Deux lecteurs : celui du téléphone (BarcodeDetector), s'il sait lire les codes des aliments,
+// sinon ZXing (libre, gratuit), rangé avec l'appli (bd-ponyfill.js + zxing_reader.wasm) : il marche sur tous les téléphones.
+let BD_LOAD = null;
+function famZxing() {
+  if (!BD_LOAD) BD_LOAD = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'bd-ponyfill.js?v=23';
+    s.onload = () => { try { BarcodeDetectionAPI.setZXingModuleOverrides({locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('zxing_reader.wasm', location.href).href : pre + p}); res(new BarcodeDetectionAPI.BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e']})); } catch (e) { rej(e); } };
+    s.onerror = rej; document.head.append(s);
+  }).catch(e => { BD_LOAD = null; throw e; });
+  return BD_LOAD;
+}
+async function famNativeBD() {
+  try {
+    if (!('BarcodeDetector' in window)) return null;
+    const f = await BarcodeDetector.getSupportedFormats();
+    return f.includes('ean_13') ? new BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'].filter(x => f.includes(x))}) : null;
+  } catch (e) { return null; }
+}
+async function offProduct(code) {
+  const r = await fetch(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_F}`);
+  if (r.status === 404) return null; if (!r.ok) throw new Error(r.status);
+  const j = await r.json(); if (!(j.status === 1 || j.product)) return null;
+  const f = offFood({...j.product, code}); if (f) return f;
+  // Le produit est connu mais sans ses valeurs : on garde son nom, la personne recopie les valeurs de l'emballage.
+  const p = j.product || {}, n = (p.product_name_fr || p.product_name || p.generic_name_fr || '').trim();
+  return n ? {partial: true, code: String(code), n: n.slice(0, 60), b: String(p.brands || '').split(',')[0].trim().slice(0, 30)} : null;
+}
+// Le scanner : plein écran, sans animation qui gêne la vidéo. La caméra arrière principale ; si l'image reste noire
+// (certains téléphones donnent d'abord un autre objectif), on passe tout seul à la caméra suivante.
 function scanner(done, extra, ready) {
-  let stream = null, alive = true, found = false;
-  const o = sheet({title: 'Scanner un aliment', cls: 'scan', body: `<div class="cam"><video playsinline muted autoplay></video><div class="frame"><i></i></div><p class="camtxt" id="camTxt">On allume la caméra…</p></div>
-    <p class="kick" style="margin-top:14px">Ou tape les chiffres sous le code-barres</p><div class="row" style="gap:8px"><input class="inp" id="bcIn" inputmode="numeric" maxlength="14" placeholder="Ex. 3017620422003" autocomplete="off"><button class="btn sm" data-bc style="min-height:54px">OK</button></div><p class="err" id="bcErr"></p>${extra || ''}`,
-    onClose: () => { alive = false; stream?.getTracks().forEach(t => t.stop()); }});
+  let stream = null, alive = true, found = false, det = null, nat = null, zx = null, tries = 0, cams = [], camI = -1, dark = 0, t0 = 0, tickT = 0;
+  const sh = el('div', 'scanv');
+  sh.innerHTML = `<video playsinline muted autoplay></video>
+    <div class="sv-mask"><div class="frame"><i></i></div></div>
+    <div class="sv-top"><button class="iconbtn" data-x aria-label="Fermer">${ic('close')}</button><b>Scanner un aliment</b><button class="iconbtn" data-torch aria-label="Lampe" hidden>${ic('bolt')}</button></div>
+    <p class="sv-msg" id="camTxt">On allume la caméra…</p>
+    <div class="sv-bot"><p class="kick">Ou tape les chiffres sous le code-barres</p>
+      <div class="row" style="gap:8px"><input class="inp" id="bcIn" inputmode="numeric" maxlength="14" placeholder="Ex. 3017620422003" autocomplete="off"><button class="btn sm" data-bc>OK</button></div>
+      <p class="tiny" id="bcErr"></p>${extra || ''}</div>`;
+  document.body.append(sh); requestAnimationFrame(() => sh.classList.add('on'));
+  const stop = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
+  const o = {sh, closed: false, close() {
+    if (o.closed) return; o.closed = true; alive = false; clearTimeout(tickT); stop();
+    const i = OV.indexOf(o); if (i >= 0) OV.splice(i, 1); sh.classList.remove('on'); setTimeout(() => sh.remove(), 300); ovSync();
+  }};
+  OV.push(o); ovSync();
+  sh.querySelector('[data-x]').onclick = () => o.close();
   ready?.(o);
-  const txt = m => { const e = o.sh.querySelector('#camTxt'); if (e) e.textContent = m; };
+  const v = sh.querySelector('video'), txt = m => { const e = sh.querySelector('#camTxt'); if (e) e.textContent = m; }, err = m => { sh.querySelector('#bcErr').textContent = m; };
   const look = async code => {
-    if (found) return; found = true; buzz([15, 40, 15]); o.sh.querySelector('.cam')?.classList.add('hit'); txt('Code lu : ' + code + '. On cherche l\'aliment…');
-    try { const f = await offProduct(code); if (!alive) return;
-      if (!f) { found = false; o.sh.querySelector('.cam')?.classList.remove('hit'); txt('Cet aliment n\'est pas encore dans la base. Essaie la recherche par nom.'); o.sh.querySelector('#bcErr').textContent = 'Code ' + code + ' inconnu d\'Open Food Facts.'; return; }
-      o.close(); done(f);
-    } catch (e) { found = false; txt('Pas de réseau ou base indisponible. Réessaie.'); }
-  };
-  o.sh.querySelector('[data-bc]').onclick = () => { const v = o.sh.querySelector('#bcIn').value.replace(/\D/g, ''); if (v.length < 8) { o.sh.querySelector('#bcErr').textContent = 'Le code a 8 ou 13 chiffres.'; return; } look(v); };
-  o.sh.querySelector('#bcIn').onkeydown = e => { if (e.key === 'Enter') o.sh.querySelector('[data-bc]').click(); };
-  (async () => {
-    if (!navigator.mediaDevices?.getUserMedia) return txt('Caméra indisponible ici : tape les chiffres du code-barres.');
+    if (found || !alive) return; found = true; buzz([15, 40, 15]); sh.classList.add('hit'); txt('Code lu : ' + code + '. On cherche l\'aliment…');
     try {
-      stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}}, audio: false});
-      if (!alive) return stream.getTracks().forEach(t => t.stop());
-      const v = o.sh.querySelector('video'); v.srcObject = stream; await v.play().catch(() => {}); o.sh.querySelector('.cam').classList.add('live'); txt('Place le code-barres dans le cadre.');
-      const det = await famBarcode();
-      const tick = async () => { if (!alive || found) return; try { if (v.readyState >= 2) { const r = await det.detect(v); if (r[0]?.rawValue) return look(r[0].rawValue); } } catch (e) {} setTimeout(tick, 220); };
-      tick();
-    } catch (e) { txt(e?.name === 'NotAllowedError' ? 'La caméra est refusée. Autorise-la dans les réglages, ou tape les chiffres.' : 'Caméra indisponible : tape les chiffres du code-barres.'); }
+      const f = await offProduct(code); if (!alive) return;
+      if (!f) { o.close(); return manualFood({code}, done); }
+      if (f.partial) { o.close(); return manualFood(f, done); }
+      o.close(); done(f);
+    } catch (e) { found = false; sh.classList.remove('hit'); txt('Pas de réseau : vérifie ta connexion, puis vise à nouveau le code.'); }
+  };
+  sh.querySelector('[data-bc]').onclick = () => { const c = sh.querySelector('#bcIn').value.replace(/\D/g, ''); if (c.length < 8) return err('Le code a 8 ou 13 chiffres.'); err(''); look(c); };
+  sh.querySelector('#bcIn').onkeydown = e => { if (e.key === 'Enter') sh.querySelector('[data-bc]').click(); };
+  const torchB = sh.querySelector('[data-torch]'); let torch = false;
+  torchB.onclick = async () => { const tr = stream?.getVideoTracks()[0]; if (!tr) return; torch = !torch; try { await tr.applyConstraints({advanced: [{torch}]}); torchB.classList.toggle('on', torch); } catch (e) { torchB.hidden = true; } };
+  // La zone du cadre, en pixels de la vidéo, recopiée dans une petite image : c'est elle qu'on lit (plus rapide, plus sûr).
+  const cv = document.createElement('canvas'), g = cv.getContext('2d', {willReadFrequently: true});
+  const grab = () => {
+    const W = v.videoWidth, H = v.videoHeight; if (!W || !H) return null;
+    const cw = Math.round(W * .86), chh = Math.round(H * .5), sx = (W - cw) / 2, sy = (H - chh) / 2, sc = Math.min(1, 960 / cw);
+    cv.width = Math.round(cw * sc); cv.height = Math.round(chh * sc); g.drawImage(v, sx, sy, cw, chh, 0, 0, cv.width, cv.height); return cv;
+  };
+  const lum = () => { try { const d = g.getImageData(0, 0, Math.min(cv.width, 64), Math.min(cv.height, 32)).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; } catch (e) { return 255; } };
+  const camList = async () => { try { const L = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); const back = d => /back|rear|arri|environment|0, facing back/i.test(d.label); const num = d => Number((d.label.match(/(\d+)/) || [0, 99])[1]); return [...L.filter(back).sort((a, b) => num(a) - num(b)), ...L.filter(d => !back(d))]; } catch (e) { return []; } };
+  const open = async id => {
+    stop(); sh.classList.remove('live');
+    const base = {width: {ideal: 1280}, height: {ideal: 720}};
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: id ? {...base, deviceId: {exact: id}} : {...base, facingMode: {ideal: 'environment'}}});
+    if (!alive) return stop();
+    const tr = stream.getVideoTracks()[0];
+    try { const cap = tr.getCapabilities?.() || {}; if (cap.focusMode?.includes('continuous')) await tr.applyConstraints({advanced: [{focusMode: 'continuous'}]}); torchB.hidden = !cap.torch; } catch (e) {}
+    v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = stream;
+    await new Promise(r => { if (v.readyState >= 1) return r(); v.onloadedmetadata = r; setTimeout(r, 3000); });
+    await v.play().catch(() => {});
+    sh.classList.add('live'); dark = 0; t0 = performance.now(); txt('Place le code-barres dans le cadre, à 10 ou 15 cm.');
+    if (!cams.length) { cams = await camList(); const cur = tr.getSettings?.().deviceId; camI = Math.max(0, cams.findIndex(c => c.deviceId === cur)); }
+  };
+  const next = async () => {   // image noire : l'objectif suivant
+    if (++tries >= Math.max(2, cams.length)) { txt('La caméra reste noire. Ferme d\'autres applis qui l\'utilisent, ou tape les chiffres.'); return false; }
+    camI = (camI + 1) % Math.max(1, cams.length); txt('On essaie l\'autre caméra…');
+    try { await open(cams[camI]?.deviceId); return true; } catch (e) { return next(); }
+  };
+  const tick = async () => {
+    if (!alive || found) return;
+    try {
+      const c = v.readyState >= 2 ? grab() : null;
+      if (c) {
+        if (lum() < 7) { if (++dark > 12) { dark = 0; await next(); } } else dark = 0;
+        let r = [];
+        if (nat) { try { r = await nat.detect(c); } catch (e) { nat = null; } }
+        // Le lecteur du téléphone ne trouve rien depuis 3 secondes : ZXing lit aussi (un tour sur deux).
+        if (!r.length && zx && (!nat || performance.now() - t0 > 3000)) r = await zx.detect(c);
+        const hit = r.find(x => /^\d{8,14}$/.test(x.rawValue || ''));
+        if (hit) return look(hit.rawValue);
+      } else if (performance.now() - t0 > 4000 && !v.videoWidth) { t0 = performance.now(); await next(); }
+    } catch (e) {}
+    tickT = setTimeout(tick, 160);
+  };
+  (async () => {
+    famZxing().then(d => { zx = d; }).catch(() => {});
+    nat = await famNativeBD();
+    if (!navigator.mediaDevices?.getUserMedia) return txt('Caméra indisponible ici : tape les chiffres du code-barres.');
+    try { await open(null); }
+    catch (e) {
+      if (e?.name === 'NotAllowedError') return txt('La caméra est refusée. Autorise-la dans les réglages du téléphone, ou tape les chiffres.');
+      try { cams = await camList(); camI = -1; if (!(await next())) return; } catch (x) { return txt('Caméra indisponible : tape les chiffres du code-barres.'); }
+    }
+    if (!nat) { txt('On prépare le lecteur…'); try { zx = await famZxing(); txt('Place le code-barres dans le cadre, à 10 ou 15 cm.'); } catch (e) { return txt('Le lecteur ne se charge pas (réseau). Tape les chiffres.'); } }
+    tick();
   })();
+}
+// Un produit que la base ne connaît pas (ou sans ses valeurs) : on recopie le nom et les valeurs de l'emballage (pour 100 g).
+// Il est ajouté pareil dans mes courses et mes favoris.
+function manualFood(f, done) {
+  const o = sheet({title: f.n ? esc(f.n) : 'Produit inconnu', body: `<p class="small muted" style="margin-top:-6px">${f.n ? 'Ce produit est connu, mais sans ses valeurs.' : 'Ce produit n\'est pas encore dans la base.'} Recopie ce qui est écrit sur l'emballage, dans la colonne « pour 100${NB}g ».</p>
+    ${f.n ? '' : `<div class="field"><label for="mfN">Son nom</label><input class="inp" id="mfN" maxlength="60" placeholder="Ex. : Yaourt nature"></div>`}
+    <div class="mf4">${[['k', 'Énergie (kcal)'], ['p', 'Protéines (g)'], ['c', 'Glucides (g)'], ['f', 'Lipides (g)']].map(([k, l]) => `<div class="field"><label for="mf${k}">${l}</label><input class="inp" id="mf${k}" inputmode="decimal" placeholder="0"></div>`).join('')}</div>
+    <p class="tiny" id="mfErr" style="color:var(--r)"></p>`, foot: '<button class="btn go" data-ok>Ajouter dans mes courses</button>'});
+  const num = id => Number(String(o.sh.querySelector('#mf' + id)?.value || '').replace(',', '.'));
+  o.sh.querySelector('[data-ok]').onclick = () => {
+    const n = f.n || String(o.sh.querySelector('#mfN').value || '').trim(), k = num('k');
+    if (!n) return (o.sh.querySelector('#mfErr').textContent = 'Écris le nom du produit.');
+    if (!(k > 0 && k < 1000)) return (o.sh.querySelector('#mfErr').textContent = 'Écris l\'énergie en kcal (entre 1 et 900).');
+    o.close(); done({code: f.code || '', n: n.slice(0, 60), b: f.b || '', k100: Math.round(k), p100: r1(num('p')), c100: r1(num('c')), f100: r1(num('f')), sv: 0, img: ''});
+  };
 }
 // Peser : le poids du jour met à jour les calories et les protéines.
 ACT.weigh = () => {

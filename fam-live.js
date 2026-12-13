@@ -483,7 +483,7 @@ const TUTO = [
   {id: 'sday', next: true, get: () => tuOn('train') && $('.card.sday'), text: 'Ta journée, comme pour les repas : la petite flamme rouge se remplit à chaque séance qui compte, et le jour s\'allume en haut.'},
   {id: 'plan', next: true, get: () => tuOn('train') && $('[data-act=wk]')?.closest('.card'), text: 'Ton planning : 3 jours avant, aujourd\'hui, 3 jours après. Touche + sur un jour pour ajouter une activité : vélo, marche, danse…'},
   {id: 'mynew', next: true, get: () => tuOn('train') && $('#app [data-act=my-new]'), text: 'Ici, tu crées ta propre séance. Elle se range dans ton programme, avec son échauffement.'},
-  {id: 'progc', next: true, get: () => tuOn('train') && $('.card.progc'), text: 'Ton programme. Touche une séance, puis touche le jour où tu veux la faire : elle s\'y place toute seule.'},
+  {id: 'progc', next: true, get: () => tuOn('train') && $('.card.progc'), text: 'Ton programme. Touche une séance pour voir son détail. Touche le petit calendrier à droite pour la placer sur un jour, et la croix dans le planning pour l\'en retirer.'},
   {id: 'go-food', ev: 'tab-food', get: () => tuNav('food'), text: 'Maintenant, touche « Repas ».'},
   {id: 'food', next: true, get: () => tuOn('food') && ($('.card.energy') || $('#app .card')), text: 'Tes calories et tes protéines du jour. Les barres se remplissent avec les repas que tu coches. Journée réussie : la petite flamme verte se remplit et le jour s\'allume.'},
   {id: 'meals', next: true, get: () => tuOn('food') && $('#mealList'), text: 'Touche « + Choisir » pour ajouter un plat ou un aliment. Touche le rond quand c\'est mangé.'},
