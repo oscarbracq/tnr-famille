@@ -1482,13 +1482,56 @@ function toastUndo(msg, undo) {
 // ---------- Le choix d'un repas : aliments simples, idées de plats, aliments cherchés ou scannés, favoris ----------
 const OFF = 'https://world.openfoodfacts.org';
 const OFF_F = 'code,product_name,product_name_fr,generic_name_fr,brands,nutriments,serving_quantity,image_front_thumb_url';
+const OFF_S = 'https://search.openfoodfacts.org/search';
 const r1 = x => Math.round((Number(x) || 0) * 10) / 10;
 // Un produit Open Food Facts → un aliment simple (nom, marque, valeurs pour 100 g).
 function offFood(p) {
   const n = p.nutriments || {}, k = n['energy-kcal_100g'] ?? (n.energy_100g ? n.energy_100g / 4.184 : null);
   const name = (p.product_name_fr || p.product_name || p.generic_name_fr || '').trim();
   if (!name || k == null) return null;
-  return {code: String(p.code || ''), n: name.slice(0, 60), b: String(p.brands || '').split(',')[0].trim().slice(0, 30), k100: Math.round(Number(k)), p100: r1(n.proteins_100g), c100: r1(n.carbohydrates_100g), f100: r1(n.fat_100g), sv: Number(p.serving_quantity) || 0, img: p.image_front_thumb_url || ''};
+  return {code: String(p.code || ''), n: name.slice(0, 60), b: String([].concat(p.brands || '')[0] || '').split(',')[0].replace(/^[a-z]{2}:/, '').trim().slice(0, 30).replace(/^./, c => c.toUpperCase()), k100: Math.round(Number(k)), p100: r1(n.proteins_100g), c100: r1(n.carbohydrates_100g), f100: r1(n.fat_100g), sv: Number(p.serving_quantity) || 0, img: p.image_front_thumb_url || ''};
+}
+// ---------- La grande base d'aliments, sur le téléphone (pas besoin de réseau) ----------
+// 1. Les aliments simples de l'appli (avec leur portion), 2. ceux de TNR Athletics (avec leur portion), 3. la table Ciqual de l'Anses (3 000 aliments).
+// Chaque aliment a ses calories, ses protéines, ses glucides et ses lipides pour 100 g.
+const fkey = x => fold(String(x || '').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae')).replace(/\s+/g, ' ');
+let FAM_ALL = null;
+function famAll() {
+  if (FAM_ALL) return FAM_ALL;
+  const cuit = /\s+cuit(e|s|es)?$/i, seen = new Set(), out = [];
+  const add = (f, src) => { const k = fkey(f.n); if (seen.has(k)) return; seen.add(k); out.push({...f, src, _k: ' ' + k}); };
+  FAM_BASE.forEach(f => add(f, 0));
+  (typeof FAM_MORE !== 'undefined' ? FAM_MORE : []).forEach(([n, k, p, c, f, sv, svn], i) => add({id: 'm' + i, base: true, n: n.replace(cuit, ''), ref: cuit.test(n) ? 'cuit' : 'cru', k100: k, p100: p, c100: c, f100: f, sv, svn}, 1));
+  (typeof FAM_CIQ !== 'undefined' ? FAM_CIQ : []).forEach(([n, k, p, c, f], i) => add({id: 'q' + i, base: true, ciq: true, n, k100: k, p100: p, c100: c, f100: f}, 2));
+  return (FAM_ALL = out);
+}
+// Les mots cherchés : sans accents, sans majuscules, « salades » trouve « salade », « boeuf » trouve « bœuf ».
+const fwords = q => fkey(q).split(' ').filter(Boolean).map(w => w.length > 3 ? w.replace(/(s|x)$/, '') : w);
+function famFind(q, list = famAll(), max = 60) {
+  const W = fwords(q); if (!W.length) return [];
+  const R = [];
+  for (const f of list) {
+    const k = f._k || ' ' + fkey(f.n); if (!W.every(w => k.includes(w))) continue;
+    // En premier : le nom qui commence par le mot cherché, puis un mot entier, puis le plus court. Les aliments simples avant la table Ciqual.
+    let sc = (f.src || 0) * 12 + k.length / 5;
+    if (k.startsWith(' ' + W[0])) sc -= 40; else if (k.includes(' ' + W[0])) sc -= 15;
+    if (W.length === 1 && new RegExp('^ ' + W[0] + '(s|x)?( |$)').test(k)) sc -= 20;
+    R.push([sc, f]);
+  }
+  return R.sort((a, b) => a[0] - b[0]).slice(0, max).map(x => x[1]);
+}
+// Chercher sur Internet : les produits du commerce d'Open Food Facts (base ouverte et gratuite). Un simple programme, pas d'IA.
+// On ne garde que ceux qui ont leurs calories, protéines, glucides et lipides, et des valeurs qui se tiennent.
+async function offSearch(q, signal) {
+  const r = await fetch(`${OFF_S}?q=${encodeURIComponent(q)}&langs=fr&page_size=50&fields=${OFF_F}`, {signal});
+  if (!r.ok) throw new Error(r.status);
+  const seen = new Set();
+  return ((await r.json()).hits || []).filter(p => { const n = p.nutriments || {}; return n.proteins_100g != null && n.carbohydrates_100g != null && n.fat_100g != null; })
+    .map(offFood).filter(f => {
+      if (!f || f.k100 > 950 || f.p100 + f.c100 + f.f100 > 105) return false;
+      const est = 4 * f.p100 + 4 * f.c100 + 9 * f.f100; if (Math.abs(f.k100 - est) > Math.max(60, 0.5 * f.k100)) return false;
+      const k = fkey(f.n + ' ' + f.b); if (seen.has(k)) return false; seen.add(k); return true;
+    }).slice(0, 30);
 }
 const favs = () => SRC.list('foodfav').sort((a, b) => (b.buy ? 1 : 0) - (a.buy ? 1 : 0) || (b.at || 0) - (a.at || 0));
 // Les aliments cherchés ou scannés récemment (les 8 derniers), pour les retrouver vite.
@@ -1505,7 +1548,7 @@ ACT.meal = t => {
   const k = UI.foodDay || today(), s = t.dataset.s, mo = FAM_MOMENTS.find(x => x[0] === s), veg = prof().veg;
   const cur = () => (FS.get('meals', k) || {})[s] || {};
   const noEat = famAvoid(), ideas = FAM_MEALS.filter(m => m[2] === mo[2] && (!veg || m[4].includes('vege')) && !noEat(m[1])).map(m => MEALF[m[0]]);
-  let RC = [], q = '', res = [], loc = [], busy = false, err = '', ctl = null, deb = 0, F = [];
+  let RC = [], q = '', res = [], loc = [], busy = false, err = '', ctl = null, deb = 0, F = [], net = '', more = false, mine = [];
   const put = v => { const m = FS.get('meals', k) || {}, n = {...m}; if (v && !famMealEmpty(v)) n[s] = v; else delete n[s]; FS.put('meals', k, n); };
   const inMeal = () => { const c = cur(), I = c.id && MEALF[c.id], base = I ? famMealName({id: c.id, q: c.q}) : c.txt || '', L = famFoods(c);
     if (!base && !L.length) return '';
@@ -1519,40 +1562,59 @@ ACT.meal = t => {
         ${RC.length ? `<p class="kick" style="margin-top:10px">${ic('clock')} Cherchés récemment</p><div class="list">${RC.map((f, i) => foodRow(f, i, 'rec')).join('')}</div>` : ''}
         <p class="kick" style="margin-top:10px">Idées de ${esc(mo[1].toLowerCase())}</p><div class="list">${ideas.map(I => ideaRow(I, cur().id)).join('')}</div>`;
     }
-    const W = fold(q).split(' ').filter(Boolean), hit = n => W.every(w => fold(n).includes(w));
-    loc = FAM_BASE.filter(f => hit(f.n)).slice(0, 8); const li = ideas.filter(I => hit(I.n));
-    return `${loc.length ? `<p class="kick">Aliments simples</p><div class="list">${loc.map((f, i) => foodRow(f, i, 'loc')).join('')}</div>` : ''}
+    const W = fwords(q), hit = n => W.every(w => (' ' + fkey(n)).includes(w));
+    mine = famFind(q, favs(), 6); const mk = new Set(mine.map(favId));
+    const all = famFind(q).filter(f => !mk.has(favId(f))); loc = all.slice(0, more ? 60 : 12); const li = ideas.filter(I => hit(I.n));
+    const qq = esc(q.trim());
+    const netBlock = q.trim().length < 2 ? '' : busy ? `<div class="list">${[0, 1, 2, 3].map(() => '<div class="li skel"><span class="fimg"></span><span class="lt"><i></i><i></i></span></div>').join('')}</div><p class="tiny muted" style="margin-top:6px">On cherche « ${qq} » sur Internet…</p>`
+      : err ? `<p class="small muted" style="padding:8px 2px">${esc(err)}</p><button class="btn soft wide" data-net>${ic('search')} Réessayer</button>`
+      : net === q.trim() && res.length ? `<div class="list">${res.map((f, i) => foodRow(f, i, 'res')).join('')}</div>`
+      : net === q.trim() ? `<p class="small muted" style="padding:8px 2px">Rien trouvé sur Internet pour « ${qq} ». Essaie un autre mot, ou note-le toi-même.</p>`
+      : `<button class="btn soft wide netbtn" data-net>${ic('search')} Chercher « ${qq} » sur Internet</button>`;
+    return `${mine.length ? `<p class="kick g">${ic('star')} Mes aliments</p><div class="list">${mine.map((f, i) => foodRow(f, i, 'mine')).join('')}</div>` : ''}
+      ${loc.length ? `<p class="kick" ${mine.length ? 'style="margin-top:10px"' : ''}>Aliments</p><div class="list">${loc.map((f, i) => foodRow(f, i, 'loc')).join('')}</div>
+        ${!more && all.length > 12 ? `<button class="link" data-more style="margin-top:6px">Voir plus d'aliments (${all.length > 60 ? '60' : all.length})</button>` : ''}` : ''}
       ${li.length ? `<p class="kick" style="margin-top:10px">Idées de plats</p><div class="list">${li.map(I => ideaRow(I, cur().id)).join('')}</div>` : ''}
-      <p class="kick" style="margin-top:10px">Aliments du commerce</p>
-      ${busy ? `<div class="list">${[0, 1, 2, 3].map(() => '<div class="li skel"><span class="fimg"></span><span class="lt"><i></i><i></i></span></div>').join('')}</div>`
-        : err ? `<p class="small muted" style="padding:10px 2px">${esc(err)}</p>`
-        : res.length ? `<div class="list">${res.map((f, i) => foodRow(f, i, 'res')).join('')}</div>` : q.trim().length < 2 ? '<p class="small muted" style="padding:10px 2px">Écris au moins 2 lettres.</p>' : `<p class="small muted" style="padding:10px 2px">Rien trouvé. Essaie un autre mot, ou scanne le code-barres.</p>`}
-      <p class="tiny muted" style="margin-top:8px">Aliments simples : table Ciqual (Anses). Commerce : Open Food Facts (base ouverte et gratuite).</p>`;
+      ${q.trim().length >= 2 && !loc.length && !mine.length && !li.length && !busy && net !== q.trim() && !err ? `<p class="small muted" style="padding:8px 2px">Pas dans la base de l'appli. On regarde sur Internet.</p>` : ''}
+      <p class="kick" style="margin-top:12px">${ic('search')} Sur Internet <span class="muted" style="font-weight:600;text-transform:none;letter-spacing:0">· produits du commerce</span></p>
+      ${netBlock}
+      ${q.trim().length >= 2 ? `<button class="link" data-manual style="margin-top:10px">${ic('plus')} Pas trouvé ? Le noter moi-même (valeurs de l'emballage)</button>` : ''}
+      <p class="tiny muted" style="margin-top:8px">Valeurs pour 100${NB}g : P = protéines, G = glucides, L = lipides. Aliments : table Ciqual (Anses) et aliments de l'appli. Internet : Open Food Facts (base ouverte et gratuite).</p>`;
   };
   const body = () => `<div id="mIn">${inMeal()}</div><div class="srch big">${ic('search')}<input type="search" id="fq" placeholder="Chercher : pomme, riz, yaourt…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un aliment"></div><div class="sauces"><p class="kick">${ic('drop')} Sauce, huile</p><div class="sch">${SAUCES.map((f, i) => `<button data-sauce="${i}">${esc(f.n)}</button>`).join('')}</div></div><div id="fRes">${results()}</div>`;
   const o = sheet({title: `${mo[1]} · ${esc(drel(k))}`, cls: 'tall', body: body(), foot: '<button class="btn" data-done>Terminé</button>'});
   const reRes = () => { const r = o.sh.querySelector('#fRes'); if (r) r.innerHTML = results(); };
   const reIn = () => { const r = o.sh.querySelector('#mIn'); if (r) r.innerHTML = inMeal(); };
+  // Chercher sur Internet (bouton) : Open Food Facts. Tout seul aussi quand la base de l'appli ne trouve rien.
   const search = async () => {
     const qq = q.trim(); if (qq.length < 2) { busy = false; res = []; return reRes(); }
     ctl?.abort(); ctl = new AbortController(); busy = true; err = ''; reRes();
+    const tm = setTimeout(() => ctl.abort('time'), 12000), my = ctl;
     try {
-      const r = await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(qq)}&search_simple=1&action=process&json=1&page_size=24&lc=fr&cc=fr&fields=${OFF_F}`, {signal: ctl.signal});
-      if (!r.ok) throw new Error(r.status);
-      const j = await r.json(); if (qq !== q.trim()) return;
-      res = (j.products || []).map(offFood).filter(Boolean).slice(0, 20); busy = false;
-    } catch (e) { if (e.name === 'AbortError') return; busy = false; res = []; err = navigator.onLine === false ? 'Pas de réseau : les aliments simples et tes favoris marchent toujours.' : 'La base du commerce ne répond pas. Réessaie dans un moment.'; }
+      const L = await offSearch(qq, my.signal); if (qq !== q.trim()) return;
+      res = L; net = qq; busy = false;
+    } catch (e) {
+      if (my.signal.reason !== 'time' && e.name === 'AbortError') return;
+      busy = false; res = []; net = '';
+      err = navigator.onLine === false ? 'Pas de réseau : les aliments de l\'appli et tes favoris marchent toujours.' : 'Internet ne répond pas pour l\'instant. Réessaie dans un moment.';
+    } finally { clearTimeout(tm); }
     reRes();
   };
   const addFood = f => foodQty(f, food => { recentAdd(f); const c = cur(); put({...c, foods: [...famFoods(c), food]}); reIn(); reRes(); toast(`${food.n} ajouté`); });
   o.sh.querySelector('#fq').addEventListener('input', e => {
     const was = !!q.trim(); q = e.target.value; clearTimeout(deb);
     if (!!q.trim() !== was || !q.trim()) { res = []; busy = !!q.trim(); err = ''; const r = o.sh.querySelector('#fRes'); r.classList.remove('swap'); void r.offsetWidth; r.classList.add('swap'); }
-    reRes(); deb = setTimeout(search, 450);
+    more = false; net = ''; res = []; err = ''; busy = false; ctl?.abort();
+    reRes();
+    // La base de l'appli ne trouve rien : on cherche sur Internet tout seul.
+    deb = setTimeout(() => { if (q.trim().length >= 3 && !famFind(q, famAll(), 1).length && !famFind(q, favs(), 1).length) search(); }, 700);
   });
-  const pickList = src => src === 'fav' ? F : src === 'rec' ? RC : src === 'loc' ? loc : res;
+  const pickList = src => src === 'fav' ? F : src === 'rec' ? RC : src === 'loc' ? loc : src === 'mine' ? mine : res;
   o.sh.addEventListener('click', e => {
     if (e.target.closest('[data-done]')) return o.close();
+    if (e.target.closest('[data-net]')) { clearTimeout(deb); buzz(6); search(); return; }
+    if (e.target.closest('[data-more]')) { more = true; buzz(5); reRes(); return; }
+    if (e.target.closest('[data-manual]')) { manualFood({q: q.trim()}, f => { favToggle(f, true); addFood(f); }, 'Continuer'); return; }
     const st = e.target.closest('[data-fav]'); if (st) { const [src, i] = st.dataset.fav.split(':'), f = pickList(src)[Number(i)]; if (!f) return; const on = !isFav(f); favToggle(f, on); st.classList.toggle('on', on); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); buzz(on ? [8, 30, 8] : 6); toast(on ? 'Gardé dans tes favoris' : 'Retiré des favoris'); if (!q.trim() && !on) setTimeout(reRes, 300); return; }
     const sc = e.target.closest('[data-sauce]'); if (sc) { const f = SAUCES[Number(sc.dataset.sauce)]; sauceQty(f, food => { const c = cur(); put({...c, foods: [...famFoods(c), food]}); reIn(); toast(`${food.n} ajouté`); }); return; }
     const fp = e.target.closest('[data-fsrc]'); if (fp) { const f = pickList(fp.dataset.fsrc)[Number(fp.dataset.fi)]; if (f) addFood(f); return; }
@@ -1671,7 +1733,7 @@ function productSheet(f, after, prev) {
 let BD_LOAD = null;
 function famZxing() {
   if (!BD_LOAD) BD_LOAD = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = 'bd-ponyfill.js?v=23';
+    const s = document.createElement('script'); s.src = 'bd-ponyfill.js?v=24';
     s.onload = () => { try { BarcodeDetectionAPI.setZXingModuleOverrides({locateFile: (p, pre) => p.endsWith('.wasm') ? new URL('zxing_reader.wasm', location.href).href : pre + p}); res(new BarcodeDetectionAPI.BarcodeDetector({formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e']})); } catch (e) { rej(e); } };
     s.onerror = rej; document.head.append(s);
   }).catch(e => { BD_LOAD = null; throw e; });
@@ -1786,11 +1848,11 @@ function scanner(done, extra, ready) {
 }
 // Un produit que la base ne connaît pas (ou sans ses valeurs) : on recopie le nom et les valeurs de l'emballage (pour 100 g).
 // Il est ajouté pareil dans mes courses et mes favoris.
-function manualFood(f, done) {
+function manualFood(f, done, label = 'Ajouter dans mes courses') {
   const o = sheet({title: f.n ? esc(f.n) : 'Produit inconnu', body: `<p class="small muted" style="margin-top:-6px">${f.n ? 'Ce produit est connu, mais sans ses valeurs.' : 'Ce produit n\'est pas encore dans la base.'} Recopie ce qui est écrit sur l'emballage, dans la colonne « pour 100${NB}g ».</p>
-    ${f.n ? '' : `<div class="field"><label for="mfN">Son nom</label><input class="inp" id="mfN" maxlength="60" placeholder="Ex. : Yaourt nature"></div>`}
+    ${f.n ? '' : `<div class="field"><label for="mfN">Son nom</label><input class="inp" id="mfN" maxlength="60" placeholder="Ex. : Yaourt nature" value="${esc(f.q || '')}"></div>`}
     <div class="mf4">${[['k', 'Énergie (kcal)'], ['p', 'Protéines (g)'], ['c', 'Glucides (g)'], ['f', 'Lipides (g)']].map(([k, l]) => `<div class="field"><label for="mf${k}">${l}</label><input class="inp" id="mf${k}" inputmode="decimal" placeholder="0"></div>`).join('')}</div>
-    <p class="tiny" id="mfErr" style="color:var(--r)"></p>`, foot: '<button class="btn go" data-ok>Ajouter dans mes courses</button>'});
+    <p class="tiny" id="mfErr" style="color:var(--r)"></p>`, foot: `<button class="btn go" data-ok>${label}</button>`});
   const num = id => Number(String(o.sh.querySelector('#mf' + id)?.value || '').replace(',', '.'));
   o.sh.querySelector('[data-ok]').onclick = () => {
     const n = f.n || String(o.sh.querySelector('#mfN').value || '').trim(), k = num('k');
